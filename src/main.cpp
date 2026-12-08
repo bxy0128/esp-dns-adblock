@@ -1727,7 +1727,22 @@ static bool handleDns()
         const uint32_t age =
             (millis() - hit->storedMs) / 1000;
 
+        // The cached packet carries the QNAME casing of whichever query filled
+        // it. Echo this query's own question bytes instead, so clients that use
+        // DNS 0x20 case randomization still get an exact match.
+        const int qsecLen = qend - 12;
+        uint8_t qsec[256];
+        const bool echoQ =
+            qsecLen > 0 &&
+            qsecLen <= (int)sizeof(qsec) &&
+            hit->len >= qend;
+        if (echoQ)
+          memcpy(qsec, buf + 12, qsecLen);
+
         memcpy(buf, hit->pkt, hit->len);
+
+        if (echoQ)
+          memcpy(buf + 12, qsec, qsecLen);
 
         buf[0] = cid0;
         buf[1] = cid1;

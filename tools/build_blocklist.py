@@ -45,6 +45,14 @@ DEFAULT_SOURCES = [
 # ||domain^  or  @@||domain^  optionally followed by $modifiers
 ADG = re.compile(r'^(@@)?\|\|([a-z0-9._-]+)\^?(\$.*)?$', re.I)
 
+# $modifiers that do not narrow where a rule applies, so blocking the whole
+# domain is equivalent or only slightly broader: third-party/3p (any ad-block
+# rule for the domain), important, all. Scope-restricted modifiers are skipped
+# instead — $domain=..., $script/$image/$popup (resource type), $badfilter,
+# $dnstype=... would over-block shared CDNs (e.g. ||alicdn.com^$domain=...) if
+# applied to the whole domain.
+SCOPE_FREE_MODS = {'third-party', '3p', 'important', 'all'}
+
 # Cosmetic/element-hiding rules apply a # directly after the domain:
 #   domain##selector  domain#@#selector  domain#?#selector
 #   domain#$#css      domain#$?#css     domain#%#scriptlet
@@ -129,8 +137,10 @@ def main():
             # AdGuard / ABP basic rules: ||example.com^  and allow rules @@||example.com^
             m = ADG.match(line)
             if m:
-                if m.group(3):            # has $modifiers (client/dnstype/etc.) -> can't express, skip
-                    skipped += 1; continue
+                if m.group(3):
+                    mods = {x.strip().lower() for x in m.group(3)[1:].split(',') if x.strip()}
+                    if m.group(1) or not mods or not mods <= SCOPE_FREE_MODS:
+                        skipped += 1; continue    # scoped exception/rule -> can't express
                 d = norm(m.group(2))
                 if not valid_domain(d):
                     skipped += 1; continue
