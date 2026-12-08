@@ -138,7 +138,8 @@ function Send-Provision {
     return
   }
 
-  Start-Sleep -Milliseconds 300
+  # 多数 CH340 板子在打开串口时会自动复位一次，等它启动完再发指令
+  Start-Sleep -Milliseconds 2500
   $port.DiscardInBuffer()
 
   $line = "WIFI`t$WifiName`t$WifiPass`t$D1`t$D2`t$FixedIp`n"
