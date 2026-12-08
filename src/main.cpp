@@ -3287,7 +3287,7 @@ static void handlePortalRoot()
       "</form>"
       "<p style='color:#8b949e;font-size:12px;line-height:1.6'>管理账号 / Admin: <b>" +
       String(WEB_USER) + "</b> &nbsp; 密码 / Password: <b>" + String(webPassEff) +
-      "</b><br>连接后访问 / After joining: <b>http://dnsblock.local</b></p>"
+      "</b><br>保存后会显示设备 IP / The device IP is shown after saving</p>"
       "</body>";
 
   web.send(
@@ -3421,18 +3421,43 @@ static void handleWifiSave()
              "</b><br>")
           : "";
 
+  // Connect right away (AP stays up) so the confirmation page can show the
+  // real address instead of an mDNS name that many phones cannot resolve.
+  String ipNote =
+      "设备 IP（请在路由器设备列表查看）/ the device IP";
+
+  WiFi.mode(WIFI_AP_STA);
+  WiFi.begin(ss.c_str(), pw.c_str());
+
+  uint32_t ipWait =
+      millis();
+
+  while (WiFi.status() != WL_CONNECTED &&
+         millis() - ipWait < 20000)
+    delay(250);
+
+  if (WiFi.status() == WL_CONNECTED)
+  {
+    IPAddress ip = WiFi.localIP();
+
+    if (ipOctet >= 2 && ipOctet <= 254)
+      ip = IPAddress(ip[0], ip[1], ip[2], (uint8_t)ipOctet);
+
+    ipNote = "http://" + ip.toString();
+  }
+
   web.send(
       200,
       "text/html",
       "<!doctype html><meta charset=utf-8>"
       "<meta name=viewport content='width=device-width,initial-scale=1'>"
       "<body style='font:16px system-ui;text-align:center;margin-top:60px;line-height:1.8'>"
-      "&#9989; 已保存 / Saved<br>正在连接 / Joining <b>" +
+      "&#9989; 已保存 / Saved<br>已连接 / Joined <b>" +
           ss +
-          "</b>&hellip;<br><br>" +
+          "</b><br><br>" +
           dnsNote +
-          "把手机连回原 WiFi，访问 / Reconnect to your WiFi, open "
-          "<b>http://dnsblock.local</b><br><br>"
+          "把手机连回原 WiFi，打开 / Reconnect to your WiFi, open "
+          "<b>" + ipNote + "</b><br><br>"
           "管理账号 / Admin: <b>" +
           String(WEB_USER) + "</b><br>密码 / Password: <b>" + String(webPassEff) +
           "</b><br><br>"
@@ -3775,8 +3800,11 @@ void setup()
         "tcp",
         80);
 
-    Serial.println(
-        "dashboard: http://dnsblock.local");
+    Serial.printf(
+        "dashboard: http://%s\n",
+        WiFi.localIP()
+            .toString()
+            .c_str());
   }
 
   // Credentials come from secrets.h when present, otherwise from NVS

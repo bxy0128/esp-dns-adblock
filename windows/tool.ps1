@@ -147,20 +147,27 @@ function Send-Provision {
   $port.Write($bytes, 0, $bytes.Length)
 
   $buf = ''
-  $deadline = (Get-Date).AddSeconds(12)
+  $deadline = (Get-Date).AddSeconds(25)
   while ((Get-Date) -lt $deadline) {
     $buf += $port.ReadExisting()
-    if ($buf -match 'OK|ERR') { break }
+    if ($buf -match 'ERR') { break }
+    if ($buf -match 'WiFi up:\s*(\d+\.\d+\.\d+\.\d+)') { break }
     Start-Sleep -Milliseconds 120
   }
   $port.Close()
 
-  if ($buf -match 'OK') {
-    Write-Host '写入成功，设备正在重启并连接 WiFi。' -ForegroundColor Green
-    Write-Host '约 12 秒后会自动拉取规则，随后访问 http://dnsblock.local 或设备 IP（admin / 123456）。'
+  $ipMatch = [regex]::Match($buf, 'WiFi up:\s*(\d+\.\d+\.\d+\.\d+)')
+
+  if ($ipMatch.Success) {
+    $ip = $ipMatch.Groups[1].Value
+    Write-Host "写入成功，设备已联网：http://$ip" -ForegroundColor Green
+    Write-Host '面板登录：admin / 123456'
   } elseif ($buf -match 'ERR\s*(\S+)') {
     Write-Host "设备拒绝：$($Matches[0])" -ForegroundColor Red
     Write-Host 'ERR ssid = 名称为空；ERR dns = DNS 非法；ERR ip = 末位不在 2-254。' -ForegroundColor Yellow
+  } elseif ($buf -match 'OK') {
+    Write-Host '写入成功，设备正在重启联网。' -ForegroundColor Green
+    Write-Host 'IP 可在路由器设备列表或串口日志中查看；面板登录 admin / 123456。'
   } else {
     Write-Host '没有收到回复。请确认：设备已刷本固件、串口未被子程序占用、已按 EN 复位。' -ForegroundColor Yellow
     Write-Host "串口原始输出：$($buf.Trim())" -ForegroundColor DarkGray

@@ -16,7 +16,7 @@ A Pi-hole-class DNS sinkhole for the ESP32 family. Flash it from the browser, pr
   - 热点兜底：`DNSBlock-XXXX` → `http://192.168.4.1`
 - **固定 IP**：只填末位（2–254），自动沿用 DHCP 的网段与网关，重启地址不变，避免多 DHCP 环境抢地址
 - **开机自动拉取规则**：联网约 12 秒后自动下载屏蔽表；GitHub 地址优先走国内镜像（`ghfast.top` → `ghproxy.net` → `gh-proxy.com` → 直连）
-- **中文面板**：`http://dnsblock.local`，实时查询日志、客户端统计、封禁设备、自定义域名、远程屏蔽表与固件 OTA
+- **中文面板**：用设备 IP 访问（配网页、串口日志、路由器列表都能看到），实时查询日志、客户端统计、封禁设备、自定义域名、远程屏蔽表与固件 OTA
 - **省内存**：14 万+ 域名压成排序的 40 位哈希放 flash，二分查找，约 50 KB RAM
 - **安全**：修改类接口需 HTTP Basic 认证 + CSRF 头；屏蔽表更新前校验完整性、大小与排序，坏文件不会顶掉可用列表
 - **默认登录**：`admin / 123456`（仅内网使用，见下方安全提醒）
@@ -43,7 +43,7 @@ A Pi-hole-class DNS sinkhole for the ESP32 family. Flash it from the browser, pr
    - 上游 DNS（可选，留空自动用阿里 DNS / 路由器 DNS）
    - 固定 IP 末位（可选，2–254，留空用 DHCP）
 4. 点「写入设备并重启」，设备自动联网并拉取规则
-5. 浏览器访问 `http://dnsblock.local` 或设备 IP，登录 `admin / 123456`
+5. 保存后页面会直接显示设备 IP（如 `http://192.168.21.210`），打开它登录 `admin / 123456`
 
 ### 方式二：热点配网
 
@@ -131,7 +131,7 @@ partitions.csv    4 MB 双 OTA 分区表
 - **报 `Failed to open serial port` / 端口打不开**：串口被其他程序独占（串口监视器、另一个烧录页标签、残留句柄）。拔插一次 USB，关闭占用程序后重试；用 `本地烧录页.bat` 可先看到串口是否被识别
 - **刷完没有热点**：① NVS 残留旧凭据让设备直接连了旧网络 → 勾选 Erase 全擦重刷；② 热点名是 `DNSBlock-XXXX`；③ 用 115200 串口看启动日志
 - **能连 WiFi 但打不开面板**：多半是固定 IP 末位与已有设备冲突，或填了非法值；按住 BOOT 上电重置后重配
-- **`dnsblock.local` 打不开**：部分 Android 不支持 mDNS，直接用 IP
+- **面板怎么打开**：用设备 IP（保存配置时页面会直接给出，串口日志也有 `dashboard: http://x.x.x.x`）。`dnsblock.local` 仅作 mDNS 备用，部分 Android 不支持
 - **忘记密码**：默认 `admin / 123456`；改过则需擦除 NVS 重刷
 - **首次编译报 `Failed to install Python dependencies into penv`**：pioarduino 平台需从 GitHub 拉取依赖，GitHub 不通时会失败。可设置代理，或先把依赖装进 penv：
   `~/.platformio/penv/Scripts/uv.exe pip install --python ~/.platformio/penv/Scripts/python.exe --index-url https://mirrors.aliyun.com/pypi/simple "platformio==6.1.19"`

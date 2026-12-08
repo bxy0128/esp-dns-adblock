@@ -107,8 +107,8 @@
       <li>烧录完成后设备自动重启，会开一个名为 <code>DNSBlock-XXXX</code> 的开放热点。</li>
       <li>手机连上这个热点，浏览器打开 <code>http://192.168.4.1</code>。</li>
       <li>选择你家 WiFi、输入密码；<b>上游 DNS 可留空</b>（留空则自动使用阿里 DNS / 路由器 DNS）。</li>
-      <li>保存后设备重启并加入你的网络，之后用 <code>http://dnsblock.local</code> 打开带统计的中文面板。</li>
-      <li>面板的管理密码会显示在配网页面上，请记下。</li>
+      <li>保存后页面直接显示设备 IP，用 <code>http://设备IP</code> 打开带统计的中文面板（设备重启加入网络后生效）。</li>
+      <li>面板默认账号 <b>admin</b>，密码 <b>123456</b>；配网页面也会显示当前密码。</li>
     </ol>
   </div>
 
@@ -175,21 +175,24 @@
       const w = port.writable.getWriter();
       await w.write(new TextEncoder().encode(line));
       w.releaseLock();
-      msg.textContent = '已发送，等待设备回复…';
+      msg.textContent = '已发送，等待设备联网…';
       const r = port.readable.getReader();
       const dec = new TextDecoder();
       let buf = '';
       const t0 = Date.now();
-      while (Date.now() - t0 < 8000) {
+      while (Date.now() - t0 < 25000) {
         const { value, done } = await r.read();
         if (done) break;
         buf += dec.decode(value, { stream: true });
-        if (buf.includes('OK') || buf.includes('ERR')) break;
+        if (buf.includes('ERR')) break;
+        if (/WiFi up:\s*\d+\.\d+\.\d+\.\d+/.test(buf)) break;
       }
       try { await r.cancel(); } catch (e) {}
       r.releaseLock();
-      if (buf.includes('OK')) msg.textContent = '✅ 写入成功，设备正在重启并连接 WiFi';
+      const ip = (buf.match(/WiFi up:\s*(\d+\.\d+\.\d+\.\d+)/) || [])[1];
+      if (ip) msg.innerHTML = '✅ 已联网：<a href="http://' + ip + '" target="_blank" style="color:var(--blue)">http://' + ip + '</a>（admin / 123456）';
       else if (buf.includes('ERR')) msg.textContent = '❌ 设备拒绝：' + buf.trim();
+      else if (buf.includes('OK')) msg.textContent = '✅ 写入成功，设备正在重启联网。IP 可在路由器设备列表或串口日志中查看';
       else msg.textContent = '⚠️ 没收到回复。确认设备已上电、串口没有被其他程序占用（如串口监视器）';
     } catch (e) {
       msg.textContent = '❌ ' + e.message;
