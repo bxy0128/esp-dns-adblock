@@ -15,7 +15,7 @@ A Pi-hole-class DNS sinkhole for the ESP32 family. Flash it from the browser, pr
   - 网页直配：烧录页填 WiFi / 密码 / 上游 DNS / 固定 IP 末位，走 USB 串口写入，不碰热点
   - 热点兜底：`DNSBlock-XXXX` → `http://192.168.4.1`
 - **固定 IP**：只填末位（2–254），自动沿用 DHCP 的网段与网关，重启地址不变，避免多 DHCP 环境抢地址
-- **开机自动拉取规则**：联网约 12 秒后自动下载屏蔽表；GitHub 地址优先走国内镜像（`ghfast.top` → `ghproxy.net` → `gh-proxy.com` → 直连）
+- **开机自动拉取规则**：联网约 12 秒后自动下载屏蔽表（约 22 万条，含 anti-AD 国内列表）；GitHub 地址优先走国内镜像（`ghfast.top` → `ghproxy.net` → `gh-proxy.com` → 直连）
 - **中文面板**：用设备 IP 访问（配网页、串口日志、路由器列表都能看到），实时查询日志、客户端统计、封禁设备、自定义域名、远程屏蔽表与固件 OTA
 - **省内存**：14 万+ 域名压成排序的 40 位哈希放 flash，二分查找，约 50 KB RAM
 - **安全**：修改类接口需 HTTP Basic 认证 + CSRF 头；屏蔽表更新前校验完整性、大小与排序，坏文件不会顶掉可用列表
@@ -115,7 +115,36 @@ GitHub Pages 只支持仓库根目录或 `/docs`，因此直接发布本目录�
 python tools/build_blocklist.py    # 生成 data/blocklist.bin
 ```
 
-设备也可通过面板上传，或由远程 URL 自动更新（默认上游 GitHub Releases，会自动套国内镜像）。
+设备也可通过面板上传，或由远程 URL 自动更新。默认列表由五份规则合成并去重：
+
+| 来源 | 覆盖 |
+|---|---|
+| StevenBlack hosts | 国际广告 + 恶意软件 |
+| Hagezi Light | 国际跟踪器 / 广告 |
+| **anti-AD** | **国内广告联盟 / 追踪域名**（主力） |
+| AdGuard Chinese adservers | 国内广告服务器补充 |
+| ADgk | 国内 App 广告域名补充 |
+| 217heidai adblockfilters | 聚合规则补充 |
+
+合计 **221,208** 条、1.05 MB，发布在 [blocklist Release](https://github.com/bxy0128/esp-dns-adblock/releases/tag/blocklist)，设备开机自动拉取。
+
+> 国内域名列表实际已接近饱和：再加 ADgk、AdGuard Chinese、217heidai 三个源，去重后只多出约 1,600 条（重叠率 99%）。如果你想追加私藏规则，用命令行传入自己的文件即可：
+> `python tools/build_blocklist.py data/blocklist.bin https://你的列表.txt`
+
+> DNS 拦截只能处理"独立广告域名"。抖音、微信、淘宝这类把广告与内容放在同一域名下的场景，DNS 层无法区分，这是所有 DNS 去广告方案的共同上限。
+
+### 加密 DNS（DoH）
+
+默认上游为阿里 DoH（`https://dns.alidns.com/dns-query`）。实测（同一网络）：
+
+| 服务 | 平均延迟 | 稳定性 |
+|---|---|---|
+| `dns.alidns.com` | ~39 ms | 5/5 成功 |
+| `doh.18bit.cn` | 80–1900 ms | 偶发超时 |
+
+18Bit 自带广告过滤，但本机列表已包含 anti-AD 国内规则，双层过滤收益很小，反而拖慢解析，所以默认用阿里。需要时可在面板把 DoH 改成 `doh.18bit.cn`。
+
+> 注意：加密 DNS 默认关闭。开启后所有查询会经过该上游，介意隐私请换成自己的解析器。
 
 ## 目录结构
 

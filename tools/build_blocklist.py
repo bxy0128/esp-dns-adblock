@@ -7,9 +7,10 @@ HASH_BYTES MUST match the firmware (src/main.cpp). 5 bytes (40-bit) keeps
 ~0 collisions up to ~500k domains while fitting half a million in <3 MB.
 
 Usage: build_blocklist.py [out.bin] [src ...]
-  src = local file or URL. With none given, downloads a balanced daily-driver set
-  (StevenBlack base + Hagezi Light) ~= 100k entries: blocks ads/trackers/malware
-  but leaves WhatsApp/Instagram/social/messaging working.
+  src = local file or URL. With none given, downloads StevenBlack base +
+  Hagezi Light + anti-AD (China) ~= 220k entries: blocks ads/trackers/malware
+  internationally and the main Chinese ad networks, while leaving
+  WhatsApp/Instagram/social/messaging working.
 
   For the aggressive "test the limits" build (~500k, also blocks social/messaging):
     build_blocklist.py blocklist.bin \\
@@ -33,6 +34,10 @@ U64 = (1 << 64) - 1
 DEFAULT_SOURCES = [
     'https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts',            # base: ads + malware
     'https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/light-onlydomains.txt',  # Hagezi Light (wildcard = domain + subdomains)
+    'https://anti-ad.net/domains.txt',                                             # anti-AD: China-focused ads/trackers
+    'https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/ChineseFilter/sections/adservers.txt',  # AdGuard Chinese ad servers
+    'https://raw.githubusercontent.com/banbendalao/ADgk/master/ADgk.txt',          # ADgk: Chinese app ad domains
+    'https://raw.githubusercontent.com/217heidai/adblockfilters/main/rules/adblockfilters.txt',  # aggregated CN+global ad/tracker rules
 ]
 
 # ||domain^  or  @@||domain^  optionally followed by $modifiers

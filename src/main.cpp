@@ -150,6 +150,10 @@ static void qlogAdd(uint32_t ip, const char *dom, uint8_t status, uint32_t ms)
 // (encrypted) instead of the plaintext UDP upstream list.
 bool secureMode = false;
 // Configurable DoH endpoint — edited from the dashboard and persisted in NVS.
+// Default encrypted-DNS upstream. Measured from China: Aliyun answers in
+// ~35-40 ms and is very stable, while doh.18bit.cn ranged 80-1900 ms with
+// occasional failures. 18Bit also filters ads, but with anti-AD baked into the
+// local list that second layer is redundant, so speed wins.
 static const char *DOH_HOST_DEFAULT = "dns.alidns.com";
 static const char *DOH_PATH_DEFAULT = "/dns-query";
 String dohHost = DOH_HOST_DEFAULT;
@@ -224,7 +228,7 @@ int numBanned = 0;
 // unreachable from mainland China, so every GitHub URL is tried through the
 // mirrors below first and only then against the direct link.
 static const char *DEFAULT_UPDATE_URL =
-    "https://github.com/M-Abozaid/esp32-c3-adblock/releases/download/blocklist/blocklist.bin";
+    "https://github.com/bxy0128/esp-dns-adblock/releases/download/blocklist/blocklist.bin";
 static const char *UPDATE_MIRRORS[] = {
     "https://ghfast.top/",
     "https://ghproxy.net/",
