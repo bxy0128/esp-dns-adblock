@@ -43,7 +43,8 @@ A Pi-hole-class DNS sinkhole for the ESP32 family. Flash it from the browser, pr
    - 上游 DNS（可选，留空自动用阿里 DNS / 路由器 DNS）
    - 固定 IP 末位（可选，2–254，留空用 DHCP）
 4. 点「写入设备并重启」，设备自动联网并拉取规则
-5. 保存后页面会直接显示设备 IP（如 `http://192.168.21.210`），打开它登录 `admin / 123456`
+5. **⚠️ 断电重启设备**：拔掉 USB / 电源，等 3 秒再插上（只按复位键或等自动重启可能不生效）
+6. 用页面显示的设备 IP 打开面板，登录 `admin / 123456`
 
 ### 方式二：热点配网
 

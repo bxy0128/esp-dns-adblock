@@ -162,12 +162,15 @@ function Send-Provision {
     $ip = $ipMatch.Groups[1].Value
     Write-Host "写入成功，设备已联网：http://$ip" -ForegroundColor Green
     Write-Host '面板登录：admin / 123456'
+    Write-Host ''
+    Write-Host '⚠️ 必须断电重启设备：拔掉 USB / 电源，等 3 秒后再插上，新配置才会生效。' -ForegroundColor Red
   } elseif ($buf -match 'ERR\s*(\S+)') {
     Write-Host "设备拒绝：$($Matches[0])" -ForegroundColor Red
     Write-Host 'ERR ssid = 名称为空；ERR dns = DNS 非法；ERR ip = 末位不在 2-254。' -ForegroundColor Yellow
   } elseif ($buf -match 'OK') {
-    Write-Host '写入成功，设备正在重启联网。' -ForegroundColor Green
-    Write-Host 'IP 可在路由器设备列表或串口日志中查看；面板登录 admin / 123456。'
+    Write-Host '写入成功。' -ForegroundColor Green
+    Write-Host '⚠️ 必须断电重启设备：拔掉 USB / 电源，等 3 秒后再插上，新配置才会生效。' -ForegroundColor Red
+    Write-Host '重启后 IP 可在路由器设备列表或串口日志中查看；面板登录 admin / 123456。'
   } else {
     Write-Host '没有收到回复。请确认：设备已刷本固件、串口未被子程序占用、已按 EN 复位。' -ForegroundColor Yellow
     Write-Host "串口原始输出：$($buf.Trim())" -ForegroundColor DarkGray

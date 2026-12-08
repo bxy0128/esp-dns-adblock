@@ -190,9 +190,10 @@
       try { await r.cancel(); } catch (e) {}
       r.releaseLock();
       const ip = (buf.match(/WiFi up:\s*(\d+\.\d+\.\d+\.\d+)/) || [])[1];
-      if (ip) msg.innerHTML = '✅ 已联网：<a href="http://' + ip + '" target="_blank" style="color:var(--blue)">http://' + ip + '</a>（admin / 123456）';
+      if (ip) msg.innerHTML = '✅ 已联网：<a href="http://' + ip + '" target="_blank" style="color:var(--blue)">http://' + ip + '</a>（admin / 123456）'
+        + '<br><b style="color:#ff7b72">⚠️ 必须断电重启设备：拔掉 USB / 电源，等 3 秒后再插上，新配置才会生效。</b>';
       else if (buf.includes('ERR')) msg.textContent = '❌ 设备拒绝：' + buf.trim();
-      else if (buf.includes('OK')) msg.textContent = '✅ 写入成功，设备正在重启联网。IP 可在路由器设备列表或串口日志中查看';
+      else if (buf.includes('OK')) msg.innerHTML = '✅ 写入成功。<br><b style="color:#ff7b72">⚠️ 必须断电重启设备：拔掉 USB / 电源，等 3 秒后再插上，新配置才会生效。</b>';
       else msg.textContent = '⚠️ 没收到回复。确认设备已上电、串口没有被其他程序占用（如串口监视器）';
     } catch (e) {
       msg.textContent = '❌ ' + e.message;

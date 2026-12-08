@@ -3451,7 +3451,12 @@ static void handleWifiSave()
       "text/html",
       "<!doctype html><meta charset=utf-8>"
       "<meta name=viewport content='width=device-width,initial-scale=1'>"
-      "<body style='font:16px system-ui;text-align:center;margin-top:60px;line-height:1.8'>"
+      "<body style='font:16px system-ui;text-align:center;margin:36px 16px;line-height:1.8'>"
+      "<div style='background:#8b1a1a;color:#fff;padding:16px;border-radius:10px;"
+      "font-size:19px;font-weight:800;margin-bottom:22px'>"
+      "&#9888; 必须断电重启设备<br>"
+      "<span style='font-size:13px;font-weight:400'>拔掉电源 / USB，等 3 秒后再插上。"
+      "只按复位键或等待自动重启可能不生效 / Unplug power for 3 s, then plug it back in.</span></div>"
       "&#9989; 已保存 / Saved<br>已连接 / Joined <b>" +
           ss +
           "</b><br><br>" +
