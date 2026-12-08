@@ -54,6 +54,26 @@ A Pi-hole-class DNS sinkhole for the ESP32 family. Flash it from the browser, pr
 把路由器的 DHCP 下发的 DNS 改成设备 IP（全屋生效），或只改单台设备的 DNS。
 建议在路由器里给设备做 **IP/MAC 绑定**；若用固定 IP，末位请选在 DHCP 池之外（如池是 100–200，就选 210）。
 
+## Windows 免安装工具（可选）
+
+下载仓库 ZIP 并解压后，双击即可用，**不需要 Python、Node 或任何依赖**：
+
+| 文件 | 作用 |
+|---|---|
+| `本地烧录页.bat` | 自动检测串口并启动本地服务器，打开 `http://localhost:17800`（localhost 同样满足 Web Serial 的安全要求，**不需要外网**） |
+| `串口配网.bat` | 不打开浏览器，直接按提示输入 WiFi / 密码 / DNS / 固定 IP 末位，通过串口写入设备 |
+| `Windows工具.bat` | 菜单版，包含上面两项 + 串口列表 |
+
+命令行/AI 自动化调用（可被任意脚本或 AI 工具驱动）：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File windows\tool.ps1 list
+powershell -NoProfile -ExecutionPolicy Bypass -File windows\tool.ps1 provision `
+  -Com COM5 -Ssid "MyWiFi" -Pass "12345678" -Dns1 223.5.5.5 -Ip 210
+```
+
+> 串口配网的前提：设备已刷本固件，且串口没有被串口监视器之类占用。写入后设备自动重启、联网并拉取规则。
+
 ## 固定 IP 说明
 
 - 只填末位，例：家里网段 `192.168.21.x`，填 `210` → 设备地址 `192.168.21.210`
@@ -108,6 +128,7 @@ partitions.csv    4 MB 双 OTA 分区表
 ## 常见问题
 
 - **烧录按钮没反应**：确认桌面版 Chrome/Edge、页面是 HTTPS、数据线支持数据传输
+- **报 `Failed to open serial port` / 端口打不开**：串口被其他程序独占（串口监视器、另一个烧录页标签、残留句柄）。拔插一次 USB，关闭占用程序后重试；用 `本地烧录页.bat` 可先看到串口是否被识别
 - **刷完没有热点**：① NVS 残留旧凭据让设备直接连了旧网络 → 勾选 Erase 全擦重刷；② 热点名是 `DNSBlock-XXXX`；③ 用 115200 串口看启动日志
 - **能连 WiFi 但打不开面板**：多半是固定 IP 末位与已有设备冲突，或填了非法值；按住 BOOT 上电重置后重配
 - **`dnsblock.local` 打不开**：部分 Android 不支持 mDNS，直接用 IP
