@@ -115,7 +115,7 @@ GitHub Pages 只支持仓库根目录或 `/docs`，因此直接发布本目录�
 python tools/build_blocklist.py    # 生成 data/blocklist.bin
 ```
 
-设备也可通过面板上传，或由远程 URL 自动更新。默认列表由五份规则合成并去重：
+设备也可通过面板上传，或由远程 URL 自动更新。默认列表由八份公开规则合成并去重：
 
 | 来源 | 覆盖 |
 |---|---|
@@ -125,10 +125,12 @@ python tools/build_blocklist.py    # 生成 data/blocklist.bin
 | AdGuard Chinese adservers | 国内广告服务器补充 |
 | ADgk | 国内 App 广告域名补充 |
 | 217heidai adblockfilters | 聚合规则补充 |
+| VeleSila/yhosts | 国内广告 / 统计 / 恶意域名补充 |
+| afwfv/DD-AD | 国内广告域名补充 |
 
-合计 **221,208** 条、1.05 MB，发布在 [blocklist Release](https://github.com/bxy0128/esp-dns-adblock/releases/tag/blocklist)，设备开机自动拉取。
+合计 **222,534** 条、1.06 MB，发布在 [blocklist Release](https://github.com/bxy0128/esp-dns-adblock/releases/tag/blocklist)，设备开机自动拉取。
 
-> 国内域名列表实际已接近饱和：再加 ADgk、AdGuard Chinese、217heidai 三个源，去重后只多出约 1,600 条（重叠率 99%）。如果你想追加私藏规则，用命令行传入自己的文件即可：
+> 国内域名列表实际已接近饱和：叠加 ADgk、AdGuard Chinese、217heidai、yhosts、DD-AD 五个国内补充源，去重后只净增约 3 千条（重叠率 98% 以上）。想追加私藏规则，用命令行传入自己的文件即可：
 > `python tools/build_blocklist.py data/blocklist.bin https://你的列表.txt`
 
 > DNS 拦截只能处理"独立广告域名"。抖音、微信、淘宝这类把广告与内容放在同一域名下的场景，DNS 层无法区分，这是所有 DNS 去广告方案的共同上限。

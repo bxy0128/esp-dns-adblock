@@ -18,7 +18,7 @@ Usage: build_blocklist.py [out.bin] [src ...]
       https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/ultimate-onlydomains.txt
 """
 import re
-import sys, os, math, urllib.request
+import sys, os, math, time, urllib.request
 
 HASH_BYTES = 5                          # 40-bit hashes -- must match firmware
 MASK = (1 << (HASH_BYTES * 8)) - 1
@@ -38,6 +38,8 @@ DEFAULT_SOURCES = [
     'https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/ChineseFilter/sections/adservers.txt',  # AdGuard Chinese ad servers
     'https://raw.githubusercontent.com/banbendalao/ADgk/master/ADgk.txt',          # ADgk: Chinese app ad domains
     'https://raw.githubusercontent.com/217heidai/adblockfilters/main/rules/adblockfilters.txt',  # aggregated CN+global ad/tracker rules
+    'https://raw.githubusercontent.com/VeleSila/yhosts/master/hosts',             # yhosts: Chinese ads/tracking/malware
+    'https://raw.githubusercontent.com/afwfv/DD-AD/main/rule/DD-AD.txt',           # DD-AD: Chinese ad domains
 ]
 
 # ||domain^  or  @@||domain^  optionally followed by $modifiers
@@ -58,8 +60,25 @@ def norm(d: str) -> str:
 def read_source(src: str) -> str:
     if os.path.exists(src):
         return open(src, errors='ignore').read()
-    print(f'  downloading {src} ...', file=sys.stderr)
-    return urllib.request.urlopen(src, timeout=180).read().decode('utf-8', 'ignore')
+    # Raw sources are frequently unreachable from mainland China (TLS resets,
+    # GitHub raw blocked). Try the original, a GitHub mirror, and known
+    # alternates, each a few times.
+    urls = [src]
+    if 'raw.githubusercontent.com' in src:
+        urls.append('https://ghfast.top/' + src)
+    if 'anti-ad.net/domains.txt' in src:
+        urls += ['https://anti-ad.net/easylist.txt',
+                 'https://ghfast.top/https://raw.githubusercontent.com/privacy-protection-tools/anti-AD/master/anti-ad-domains.txt']
+    last = None
+    for u in urls:
+        for attempt in range(3):
+            print(f'  downloading {u} ...', file=sys.stderr)
+            try:
+                return urllib.request.urlopen(u, timeout=90).read().decode('utf-8', 'ignore')
+            except Exception as e:
+                last = e
+                time.sleep(1.5)
+    raise last
 
 def main():
     global ALLOW_MISSING
