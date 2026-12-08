@@ -3132,6 +3132,82 @@ static bool connectWiFi()
           "[wifi] WiFi.config() failed - keeping DHCP");
   }
 #endif
+  // Fixed last octet: once the LAN layout is cached from a previous DHCP
+  // session, configure the address BEFORE associating. Re-configuring an
+  // already-connected station is unreliable on some routers (the symptom is
+  // "[wifi] fixed IP failed - back to DHCP").
+  IPAddress wantIp;
+  bool haveStatic = false;
+
+  prefs.begin(
+      "wifi",
+      true);
+
+  int oct =
+      prefs.getInt(
+          "octet",
+          0);
+
+  String netBase =
+      prefs.getString(
+          "net",
+          "");
+
+  String gwCached =
+      prefs.getString(
+          "gw",
+          "");
+
+  String maskCached =
+      prefs.getString(
+          "mask",
+          "");
+
+  prefs.end();
+
+  if (oct >= 2 && oct <= 254 && netBase.length())
+  {
+    IPAddress gwIp;
+
+    IPAddress maskIp;
+
+    int p1 = netBase.indexOf('.');
+
+    int p2 = netBase.indexOf('.', p1 + 1);
+
+    int p3 = netBase.indexOf('.', p2 + 1);
+
+    if (p1 > 0 && p2 > p1 && p3 > p2 &&
+        gwIp.fromString(gwCached) &&
+        maskIp.fromString(maskCached))
+    {
+      if ((uint32_t)maskIp == 0)
+        maskIp = IPAddress(255, 255, 255, 0);
+
+      wantIp = IPAddress(
+          (uint8_t)netBase.substring(0, p1).toInt(),
+          (uint8_t)netBase.substring(p1 + 1, p2).toInt(),
+          (uint8_t)netBase.substring(p2 + 1, p3).toInt(),
+          (uint8_t)oct);
+
+      if (wantIp != gwIp)
+      {
+        WiFi.config(
+            wantIp,
+            gwIp,
+            maskIp,
+            gwIp);
+
+        haveStatic = true;
+
+        Serial.printf(
+            "[wifi] static ip=%s gw=%s\n",
+            wantIp.toString().c_str(),
+            gwIp.toString().c_str());
+      }
+    }
+  }
+
   WiFi.mode(WIFI_STA);
 
   WiFi.begin(
@@ -3153,32 +3229,77 @@ static bool connectWiFi()
 
   if (WiFi.status() == WL_CONNECTED)
   {
-    // Optional fixed last octet set from the setup page. The subnet, mask and
-    // gateway come from the DHCP lease, then only the host part is replaced, so
-    // the user does not need to know the LAN layout. This keeps the address
-    // stable across reboots even when a second, rogue DHCP server is present.
-    prefs.begin(
-        "wifi",
-        true);
+    IPAddress cur =
+        WiFi.localIP();
 
-    int oct =
-        prefs.getInt(
-            "octet",
-            0);
+    IPAddress gw =
+        WiFi.gatewayIP();
 
-    prefs.end();
-
-    if (oct >= 2 && oct <= 254)
+    if (haveStatic)
     {
-      IPAddress gw =
-          WiFi.gatewayIP();
+      if (cur == wantIp)
+      {
+        prefs.begin(
+            "wifi",
+            false);
 
-      IPAddress cur =
-          WiFi.localIP();
+        prefs.remove(
+            "fails");
 
-      // Copy the DHCP address and swap only the host octet. Doing this with
-      // byte indices avoids IPAddress's uint32 byte-order pitfalls (a raw
-      // bitwise OR lands on the first octet, producing e.g. 239.168.21.0).
+        prefs.end();
+
+        Serial.printf(
+            "[wifi] fixed IP active: %s\n",
+            cur.toString().c_str());
+      }
+      else
+      {
+        // The router kept handing out DHCP despite the static request. Let
+        // this boot run on DHCP and retry next time, but stop retrying after
+        // two failures so a bad address can never cause a reboot loop.
+        Serial.println(
+            "[wifi] fixed IP not applied - this boot uses DHCP");
+
+        prefs.begin(
+            "wifi",
+            false);
+
+        int fails =
+            prefs.getInt(
+                "fails",
+                0) +
+            1;
+
+        if (fails >= 2)
+        {
+          prefs.remove(
+              "octet");
+
+          prefs.remove(
+              "net");
+
+          prefs.remove(
+              "gw");
+
+          prefs.remove(
+              "mask");
+
+          prefs.remove(
+              "fails");
+
+          Serial.println(
+              "[wifi] fixed IP disabled after repeated failures");
+        }
+        else
+          prefs.putInt(
+              "fails",
+              fails);
+
+        prefs.end();
+      }
+    }
+    else if (oct >= 2 && oct <= 254)
+    {
       IPAddress want(
           cur[0],
           cur[1],
@@ -3189,62 +3310,41 @@ static bool connectWiFi()
         Serial.println(
             "[wifi] fixed IP equals gateway - keeping DHCP");
 
-      else if (want != cur)
+      else
       {
+        // Learn the LAN layout from this DHCP lease and reboot once, so the
+        // fixed address can be applied before association on the next boot.
+        String base =
+            String(cur[0]) + "." + String(cur[1]) + "." + String(cur[2]) + ".0";
+
+        prefs.begin(
+            "wifi",
+            false);
+
+        prefs.putString(
+            "net",
+            base);
+
+        prefs.putString(
+            "gw",
+            gw.toString());
+
+        prefs.putString(
+            "mask",
+            WiFi.subnetMask()
+                .toString());
+
+        prefs.end();
+
         Serial.printf(
-            "[wifi] fixed ip=%s (dhcp was %s, gw %s)\n",
-            want.toString().c_str(),
-            cur.toString().c_str(),
-            gw.toString().c_str());
+            "[wifi] learned LAN %s gw %s - rebooting to apply fixed IP .%d\n",
+            base.c_str(),
+            gw.toString().c_str(),
+            oct);
 
-        IPAddress mask =
-            WiFi.subnetMask();
+        delay(300);
 
-        if ((uint32_t)mask == 0)
-          mask = IPAddress(255, 255, 255, 0);
-
-        WiFi.config(
-            want,
-            gw,
-            mask,
-            gw);
-
-        WiFi.disconnect();
-
-        WiFi.begin(
-            ssid,
-            pass);
-
-        uint32_t t1 =
-            millis();
-
-        while (
-            WiFi.status() != WL_CONNECTED &&
-            millis() - t1 < 15000)
-          delay(250);
-
-        if (WiFi.status() != WL_CONNECTED ||
-            WiFi.localIP() != want)
-        {
-          Serial.println(
-              "[wifi] fixed IP failed - back to DHCP");
-
-          WiFi.config(
-              IPAddress(0, 0, 0, 0),
-              IPAddress(0, 0, 0, 0),
-              IPAddress(0, 0, 0, 0));
-
-          WiFi.begin(
-              ssid,
-              pass);
-
-          t1 = millis();
-
-          while (
-              WiFi.status() != WL_CONNECTED &&
-              millis() - t1 < 15000)
-            delay(250);
-        }
+        ESP.restart();
       }
     }
 
