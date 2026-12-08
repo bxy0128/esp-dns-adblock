@@ -15,7 +15,7 @@ A Pi-hole-class DNS sinkhole for the ESP32 family. Flash it from the browser, pr
   - 网页直配：烧录页填 WiFi / 密码 / 上游 DNS / 固定 IP 末位，走 USB 串口写入，不碰热点
   - 热点兜底：`DNSBlock-XXXX` → `http://192.168.4.1`
 - **固定 IP**：只填末位（2–254），自动沿用 DHCP 的网段与网关，重启地址不变，避免多 DHCP 环境抢地址
-- **开机自动拉取规则**：联网约 12 秒后自动下载屏蔽表（约 22 万条，含 anti-AD 国内列表）；GitHub 地址优先走国内镜像（`ghfast.top` → `ghproxy.net` → `gh-proxy.com` → 直连）
+- **开机自动拉取规则**：联网约 12 秒后自动下载屏蔽表（约 22 万条，含 anti-AD / yhosts / DD-AD 等国内列表）；GitHub 地址优先走国内镜像（`ghfast.top` → `ghproxy.net` → `gh-proxy.com` → 直连）
 - **中文面板**：用设备 IP 访问（配网页、串口日志、路由器列表都能看到），实时查询日志、客户端统计、封禁设备、自定义域名、远程屏蔽表与固件 OTA
 - **省内存**：14 万+ 域名压成排序的 40 位哈希放 flash，二分查找，约 50 KB RAM
 - **安全**：修改类接口需 HTTP Basic 认证 + CSRF 头；屏蔽表更新前校验完整性、大小与排序，坏文件不会顶掉可用列表
@@ -128,8 +128,10 @@ python tools/build_blocklist.py    # 生成 data/blocklist.bin
 | VeleSila/yhosts | 国内广告 / 统计 / 恶意域名补充 |
 | afwfv/DD-AD | 国内广告域名补充 |
 
-合计 **222,534** 条、1.06 MB，发布在 [blocklist Release](https://github.com/bxy0128/esp-dns-adblock/releases/tag/blocklist)，设备开机自动拉取。
+合计 **221,375** 条、1.06 MB，发布在 [blocklist Release](https://github.com/bxy0128/esp-dns-adblock/releases/tag/blocklist)，设备开机自动拉取。
 
+> 解析规则时会跳过所有元素隐藏/脚本注入类规则（`##`、`#?#`、`#$#`、`#$?#`、`#%#` 等），只保留纯 DNS 域名，避免把 `baidu.com`、`bilibili.com` 这类根域误加进屏蔽表导致整站被拦。
+>
 > 国内域名列表实际已接近饱和：叠加 ADgk、AdGuard Chinese、217heidai、yhosts、DD-AD 五个国内补充源，去重后只净增约 3 千条（重叠率 98% 以上）。想追加私藏规则，用命令行传入自己的文件即可：
 > `python tools/build_blocklist.py data/blocklist.bin https://你的列表.txt`
 

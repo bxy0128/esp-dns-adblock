@@ -45,6 +45,14 @@ DEFAULT_SOURCES = [
 # ||domain^  or  @@||domain^  optionally followed by $modifiers
 ADG = re.compile(r'^(@@)?\|\|([a-z0-9._-]+)\^?(\$.*)?$', re.I)
 
+# Cosmetic/element-hiding rules apply a # directly after the domain:
+#   domain##selector  domain#@#selector  domain#?#selector
+#   domain#$#css      domain#$?#css     domain#%#scriptlet
+# Hosts-file comments never put '#' against the domain (always after whitespace),
+# so this catches every variant; a plain 'domain##...' check missed #$#/#$?# and
+# let bare roots like baidu.com / bilibili.com into the blocklist.
+COSMETIC = re.compile(r'^[^\s#]+#')
+
 ALLOW_MISSING = False
 
 def fnv(b: bytes) -> int:
@@ -102,10 +110,9 @@ def main():
             s = line.strip()
             if s.startswith(('||', '@@')):
                 line = s                   # AdGuard/ABP syntax: never treat as hosts comment
-            elif not s.startswith('#') and ('##' in s or '#@#' in s or '#?#' in s or '#%#' in s):
-                skipped += 1; continue    # cosmetic rule (baidu.com##div.ad) — the old
-                                          # split('#') heuristic ate '##' and added the
-                                          # bare domain (baidu.com!) to the blocklist
+            elif not s.startswith('#') and COSMETIC.match(s):
+                skipped += 1; continue    # cosmetic rule (baidu.com##div.ad, baidu.com#$#...) —
+                                          # the split('#') heuristic would add the bare domain
             else:
                 line = s.split('#', 1)[0].strip()
             if not line or line[0] in '!/[':
