@@ -128,9 +128,9 @@ python tools/build_blocklist.py    # 生成 data/blocklist.bin
 | VeleSila/yhosts | 国内广告 / 统计 / 恶意域名补充 |
 | afwfv/DD-AD | 国内广告域名补充 |
 
-合计 **221,375** 条、1.06 MB，发布在 [blocklist Release](https://github.com/bxy0128/esp-dns-adblock/releases/tag/blocklist)，设备开机自动拉取。
+合计 **221,024** 条、1.05 MB，发布在 [blocklist Release](https://github.com/bxy0128/esp-dns-adblock/releases/tag/blocklist)，设备开机自动拉取。
 
-> 解析规则时会跳过所有元素隐藏/脚本注入类规则（`##`、`#?#`、`#$#`、`#$?#`、`#%#` 等），只保留纯 DNS 域名，避免把 `baidu.com`、`bilibili.com` 这类根域误加进屏蔽表导致整站被拦。
+> 解析规则时会跳过所有元素隐藏/脚本注入类规则（`##`、`#?#`、`#$#`、`#$?#`、`#%#` 等），只保留能真正被查询的合法域名；`@@||domain^` 例外规则会连同其子域一起移出，避免误拦。这样不会把 `baidu.com`、`bilibili.com` 这类根域误加进屏蔽表导致整站被拦。
 >
 > 国内域名列表实际已接近饱和：叠加 ADgk、AdGuard Chinese、217heidai、yhosts、DD-AD 五个国内补充源，去重后只净增约 3 千条（重叠率 98% 以上）。想追加私藏规则，用命令行传入自己的文件即可：
 > `python tools/build_blocklist.py data/blocklist.bin https://你的列表.txt`

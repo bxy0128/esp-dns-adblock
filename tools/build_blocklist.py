@@ -65,6 +65,15 @@ def norm(d: str) -> str:
     d = d.strip().lower().lstrip('*').lstrip('.').rstrip('.')
     return d[4:] if d.startswith('www.') else d
 
+# A name a client can actually query: at least one dot, labels 1-63 chars of
+# letters/digits/_/-. Sources occasionally contain URL fragments ("emltrk.com/",
+# "com/dc.gif?") or bare words ("pagead2") that would otherwise become dead
+# hashes the device can never match.
+DOMAIN_RE = re.compile(r'^(?=.{3,253}$)[a-z0-9_]([a-z0-9_-]{0,62})?(\.[a-z0-9_]([a-z0-9_-]{0,62})?)+$')
+
+def valid_domain(d: str) -> bool:
+    return bool(DOMAIN_RE.match(d))
+
 def read_source(src: str) -> str:
     if os.path.exists(src):
         return open(src, errors='ignore').read()
@@ -122,7 +131,10 @@ def main():
             if m:
                 if m.group(3):            # has $modifiers (client/dnstype/etc.) -> can't express, skip
                     skipped += 1; continue
-                (allow if m.group(1) else domains).add(norm(m.group(2)))
+                d = norm(m.group(2))
+                if not valid_domain(d):
+                    skipped += 1; continue
+                (allow if m.group(1) else domains).add(d)
                 continue
             if line.startswith(('||', '@@', '|')) or any(c in line for c in '^$*'):
                 skipped += 1; continue    # other adblock syntax (regex, wildcards, cosmetic) -> skip
@@ -133,11 +145,28 @@ def main():
                 entries = parts if len(parts) == 1 else []
             for d in entries:
                 d = norm(d)
-                if '.' in d and ' ' not in d:
+                if valid_domain(d):
                     domains.add(d)
+                else:
+                    skipped += 1
     if allow:
-        before = len(domains); domains -= allow
-        print(f'allowlisted      : {before - len(domains):,} removed ({len(allow):,} @@ rules)', file=sys.stderr)
+        # @@||example.com^ allows the domain AND its subdomains. Removing only
+        # the exact domain left 100+ explicitly-allowed subdomains blocked
+        # (e.g. @@||lianmeng.360.cn^ vs block entry cm.lianmeng.360.cn).
+        before = len(domains)
+
+        def is_allowed(d):
+            p = d
+            while True:
+                if p in allow:
+                    return True
+                i = p.find('.')
+                if i < 0:
+                    return False
+                p = p[i + 1:]
+
+        domains = {d for d in domains if not is_allowed(d)}
+        print(f'allowlisted      : {before - len(domains):,} removed ({len(allow):,} @@ rules, incl. subdomains)', file=sys.stderr)
     if skipped:
         print(f'skipped rules    : {skipped:,} (adblock syntax that a DNS hash list cannot express)', file=sys.stderr)
 
