@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESP DNS AdBlock — 一键烧录</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2128; --border:#30363d;
+    --text:#c9d1d9; --muted:#8b949e; --green:#3fb950; --blue:#1f6feb;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font:15px/1.7 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:40px 20px 80px}
+  h1{font-size:30px;margin:0 0 8px}
+  h1 span{color:var(--green)}
+  h2{font-size:17px;margin:36px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+  p,li{color:var(--text)}
+  .lead{color:var(--muted);margin:0 0 28px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px}
+  .card h3{margin:0 0 4px;font-size:16px}
+  .card p{margin:0 0 14px;color:var(--muted);font-size:13px}
+  .card .note{font-size:12px;color:var(--muted);margin-top:10px}
+  esp-web-install-button button{
+    background:var(--green);color:#04170a;border:0;border-radius:8px;
+    padding:10px 16px;font-weight:700;font-size:14px;cursor:pointer;width:100%
+  }
+  esp-web-install-button [slot="unsupported"],
+  esp-web-install-button [slot="not-allowed"]{
+    display:block;color:#e3b341;font-size:12px;margin-top:8px;line-height:1.5
+  }
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px 22px}
+  ol{padding-left:22px;margin:0}
+  ol li{margin:6px 0}
+  code{background:var(--panel2);border:1px solid var(--border);border-radius:5px;padding:1px 6px;font-size:13px}
+  .fld{display:block;margin:0 0 12px;font-size:13px;color:var(--muted)}
+  .warn{border-left:3px solid #d29922;background:#221a00;padding:12px 16px;border-radius:8px;font-size:14px;color:#e3b341}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+  th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--border);vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:13px}
+  footer{margin-top:44px;color:var(--muted);font-size:13px;text-align:center}
+  a{color:#58a6ff}
+</style>
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>🛡️ ESP DNS <span>AdBlock</span></h1>
+  <p class="lead">把一块十几块钱的 ESP32 变成全屋 DNS 广告拦截器：插上 USB，选型号，点一下就烧好。<br>
+  Turn a cheap ESP32 into a whole-home DNS ad blocker: plug in USB, pick your board, flash.</p>
+
+  <div class="warn">
+    需要 Chrome / Edge 桌面版（Web Serial）· 不支持 Safari / Firefox / 手机浏览器<br>
+    Requires desktop Chrome or Edge. Safari, Firefox and mobile browsers cannot flash.
+  </div>
+
+  <h2>1. 选择你的开发板 / Pick your board</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>ESP32-C3</h3>
+      <p>最常见、最便宜，USB 直连</p>
+      <esp-web-install-button manifest="manifest-c3.json">
+        <button slot="activate">一键安装</button>
+        <span slot="unsupported">当前浏览器不支持 Web Serial，请用桌面版 Chrome / Edge</span>
+        <span slot="not-allowed">请通过 HTTPS 或 localhost 打开本页</span>
+      </esp-web-install-button>
+      <div class="note">如 ESP32-C3-DevKitM / SuperMini</div>
+    </div>
+    <div class="card">
+      <h3>ESP32</h3>
+      <p>经典 ESP32 DevKit，4 MB Flash</p>
+      <esp-web-install-button manifest="manifest-esp32dev.json">
+        <button slot="activate">一键安装</button>
+        <span slot="unsupported">当前浏览器不支持 Web Serial，请用桌面版 Chrome / Edge</span>
+        <span slot="not-allowed">请通过 HTTPS 或 localhost 打开本页</span>
+      </esp-web-install-button>
+      <div class="note">部分板子需要 CH340/CP210x 驱动</div>
+    </div>
+    <div class="card">
+      <h3>ESP32-S3</h3>
+      <p>双核，USB 直连</p>
+      <esp-web-install-button manifest="manifest-s3.json">
+        <button slot="activate">一键安装</button>
+        <span slot="unsupported">当前浏览器不支持 Web Serial，请用桌面版 Chrome / Edge</span>
+        <span slot="not-allowed">请通过 HTTPS 或 localhost 打开本页</span>
+      </esp-web-install-button>
+      <div class="note">4 MB / 8 MB Flash 均可</div>
+    </div>
+    <div class="card">
+      <h3>ESP32-C6</h3>
+      <p>Wi-Fi 6，USB 直连</p>
+      <esp-web-install-button manifest="manifest-c6.json">
+        <button slot="activate">一键安装</button>
+        <span slot="unsupported">当前浏览器不支持 Web Serial，请用桌面版 Chrome / Edge</span>
+        <span slot="not-allowed">请通过 HTTPS 或 localhost 打开本页</span>
+      </esp-web-install-button>
+      <div class="note">如 ESP32-C6-DevKitC</div>
+    </div>
+  </div>
+
+  <h2>2. 首次配网 / First-time setup</h2>
+  <div class="panel">
+    <ol>
+      <li>烧录完成后设备自动重启，会开一个名为 <code>DNSBlock-XXXX</code> 的开放热点。</li>
+      <li>手机连上这个热点，浏览器打开 <code>http://192.168.4.1</code>。</li>
+      <li>选择你家 WiFi、输入密码；<b>上游 DNS 可留空</b>（留空则自动使用阿里 DNS / 路由器 DNS）。</li>
+      <li>保存后设备重启并加入你的网络，之后用 <code>http://dnsblock.local</code> 打开带统计的中文面板。</li>
+      <li>面板的管理密码会显示在配网页面上，请记下。</li>
+    </ol>
+  </div>
+
+  <h2>3. 让广告真的被拦 / Make it effective</h2>
+  <div class="panel">
+    <p>设备本身只负责解析广告域名，还需要让局域网里的设备把 DNS 指向它，任选一种：</p>
+    <table>
+      <tr><th>方式</th><th>做法</th><th>适用范围</th></tr>
+      <tr><td>路由器 DHCP 下发</td><td>在路由器里把「DHCP DNS」改成设备 IP</td><td>全屋设备，一次搞定</td></tr>
+      <tr><td>单设备手动设置</td><td>手机/电脑 Wi-Fi 设置里把 DNS 改成设备 IP</td><td>只影响该设备</td></tr>
+      <tr><td>只在浏览器上用</td><td>不需要，浏览器无法自定义 DNS</td><td>—</td></tr>
+    </table>
+    <p class="note">设备 IP 可在面板顶部看到，建议在路由器里给它做 IP/MAC 绑定。</p>
+  </div>
+
+  <h2>4. 网页直配 WiFi（不用热点） / Configure without the AP</h2>
+  <div class="panel">
+    <p>烧录完成后保持 USB 连接，在这里填写并写入即可，设备会直接连上你家 WiFi 并重启。若此处失败，设备仍会开 <code>DNSBlock-XXXX</code> 热点作为兜底。</p>
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+      <div>
+        <label class="fld">WiFi 名称
+          <input id="cfgssid" placeholder="你家 WiFi 名称" style="width:100%;padding:9px 11px;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--text)">
+        </label>
+        <label class="fld">WiFi 密码
+          <input id="cfgpass" type="password" placeholder="留空表示开放网络" style="width:100%;padding:9px 11px;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--text)">
+        </label>
+      </div>
+      <div>
+        <label class="fld">上游 DNS 1（可选）
+          <input id="cfgdns1" placeholder="如 223.5.5.5" style="width:100%;padding:9px 11px;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--text)">
+        </label>
+        <label class="fld">上游 DNS 2（可选）
+          <input id="cfgdns2" placeholder="如 1.1.1.1" style="width:100%;padding:9px 11px;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--text)">
+        </label>
+        <label class="fld">固定 IP 末位（可选）
+          <input id="cfgip" type="number" min="2" max="254" placeholder="2-254，留空用 DHCP" style="width:100%;padding:9px 11px;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--text)">
+        </label>
+      </div>
+    </div>
+    <p style="margin:16px 0 0">
+      <button id="cfgbtn" style="background:var(--blue);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-weight:700;cursor:pointer">写入设备并重启</button>
+      <span id="cfgmsg" style="margin-left:12px;font-size:13px;color:var(--muted)"></span>
+    </p>
+    <p class="note">写入时会弹出串口选择框，选设备对应的 COM 口（不是蓝牙串口）。写入并重启后设备会自动拉取广告规则（约十几秒）。面板登录：<b>admin / 123456</b></p>
+  </div>
+
+  <footer>
+    开源 · MIT · 基于 <a href="https://github.com/M-Abozaid/esp32-c3-adblock">M-Abozaid/esp32-c3-adblock</a><br>
+    烧录页面用 <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a>
+  </footer>
+</div>
+<script>
+  const $ = id => document.getElementById(id);
+  $('cfgbtn').addEventListener('click', async () => {
+    const msg = $('cfgmsg');
+    const ssid = $('cfgssid').value.trim();
+    if (!ssid) { msg.textContent = '请填写 WiFi 名称'; return; }
+    if (!('serial' in navigator)) { msg.textContent = '浏览器不支持 Web Serial，请用桌面版 Chrome / Edge'; return; }
+    let port;
+    try {
+      port = await navigator.serial.requestPort();
+      await port.open({ baudRate: 115200 });
+      const line = ['WIFI', ssid, $('cfgpass').value, $('cfgdns1').value.trim(), $('cfgdns2').value.trim(), $('cfgip').value.trim()].join('\t') + '\n';
+      const w = port.writable.getWriter();
+      await w.write(new TextEncoder().encode(line));
+      w.releaseLock();
+      msg.textContent = '已发送，等待设备回复…';
+      const r = port.readable.getReader();
+      const dec = new TextDecoder();
+      let buf = '';
+      const t0 = Date.now();
+      while (Date.now() - t0 < 8000) {
+        const { value, done } = await r.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        if (buf.includes('OK') || buf.includes('ERR')) break;
+      }
+      try { await r.cancel(); } catch (e) {}
+      r.releaseLock();
+      if (buf.includes('OK')) msg.textContent = '✅ 写入成功，设备正在重启并连接 WiFi';
+      else if (buf.includes('ERR')) msg.textContent = '❌ 设备拒绝：' + buf.trim();
+      else msg.textContent = '⚠️ 没收到回复。确认设备已上电、串口没有被其他程序占用（如串口监视器）';
+    } catch (e) {
+      msg.textContent = '❌ ' + e.message;
+    } finally {
+      try { await port.close(); } catch (e) {}
+    }
+  });
+</script>
+</body>
+</html>
